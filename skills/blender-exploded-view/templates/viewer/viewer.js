@@ -72,7 +72,7 @@ addEventListener("resize", resize);
 const bar = $("#loading i");
 const info = await (await fetch("parts.json")).json();
 state.info = info;
-let finishStudio;
+let finishStudio, createRig, rig;
 if (info.studioLight) {
   try {
     const studio = await import("./studio.js");
@@ -80,9 +80,7 @@ if (info.studioLight) {
     if (!response.ok) throw Error(response.statusText);
     studio.lightStudio(scene, pmrem, await response.arrayBuffer());
     finishStudio = studio.finishStudio;
-    const rim = new THREE.DirectionalLight(0xcddfff, 1.65);
-    rim.position.set(-1, 1, -2);
-    scene.add(rim);
+    createRig = (await import("./rig.js")).studioRig;
   } catch (e) {
     console.warn("Using neutral lighting", e);
   }
@@ -223,7 +221,21 @@ function frame(b, pad = 1.25, dir = null) {
   resize();
   const f = freeRect(), fov = THREE.MathUtils.degToRad(camera.fov);
   const vfov = 2 * Math.atan(Math.tan(fov / 2) * f.h / f.H), hfov = 2 * Math.atan(Math.tan(fov / 2) * camera.aspect * f.w / f.W);
-  const dist = (r * pad) / Math.sin(Math.min(vfov, hfov) / 2);
+  let dist = (r * pad) / Math.sin(Math.min(vfov, hfov) / 2);
+  if (rig && pad <= 1.25) {
+    // Fit the projected box rather than its circumscribed sphere for tall or wide products.
+    const right = new THREE.Vector3().crossVectors(camera.up, d).normalize();
+    const up = new THREE.Vector3().crossVectors(d, right);
+    const p = new THREE.Vector3();
+    let required = 0;
+    for (const x of [b.min.x,b.max.x]) for (const y of [b.min.y,b.max.y]) for (const z of [b.min.z,b.max.z]) {
+      p.set(x,y,z).sub(c);
+      const width = Math.abs(p.dot(right)) / Math.tan(hfov / 2);
+      const height = Math.abs(p.dot(up)) / Math.tan(vfov / 2);
+      required = Math.max(required, p.dot(d) + Math.max(width,height)*1.08);
+    }
+    if (required > 0) dist = Math.min(required, dist);
+  }
   tween = { t: 0, p0: camera.position.clone(), q0: controls.target.clone(), p1: c.clone().add(d.multiplyScalar(dist)), q1: c };
 }
 function explodedBox() {
@@ -265,9 +277,13 @@ function frameAfter(fn, pad, t) {
 }
 document.querySelectorAll(".mode").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 $("#explode").oninput = (e) => {
-  state.target = state.t = +e.target.value;
+  state.target = +e.target.value;
+  setExplode(state.target);
   const m = state.t > 0.02 ? "exploded" : "assembled";
-  if (state.mode !== "part" && m !== state.mode) { state.mode = m; document.querySelectorAll(".mode").forEach((b) => b.classList.toggle("on", b.dataset.mode === m)); }
+  if (state.mode !== "part" && m !== state.mode) {
+    if (m === "exploded") frame(explodedBox(), 1.15);
+    else frameAfter(() => new THREE.Box3().setFromObject(root), 1.2, 0);
+    state.mode = m; document.querySelectorAll(".mode").forEach((b) => b.classList.toggle("on", b.dataset.mode === m)); }
 };
 const toggle = (btn, k) => { $(btn).onclick = () => { state[k] = !state[k]; $(btn).classList.toggle("on", state[k]); if (k === "numbers") tags(); paint(); }; $(btn).classList.toggle("on", state[k]); };
 toggle("#ghost", "ghost");
@@ -373,6 +389,18 @@ const fitShadow = () => {
   controls.maxDistance = SIZE * 12;
 };
 fitShadow();
+const visibleBounds = new THREE.Box3();
+if (createRig) {
+  scene.remove(ground, key.target, ...scene.children.filter(o => o.isLight));
+  rig = createRig(renderer, scene, root, new THREE.Box3().setFromObject(root), explodedBox());
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  scene.environmentIntensity = .28;
+  canvas.style.filter = "contrast(1.115) saturate(1.18)";
+  document.documentElement.dataset.theme = "dark";
+  camera.fov = 20;
+  camera.updateProjectionMatrix();
+}
 camera.position.copy(CENTER).add(new THREE.Vector3(...VIEWS.iso).normalize().multiplyScalar(SIZE * 2));
 controls.target.copy(CENTER);
 frame(new THREE.Box3().setFromObject(root), 1.2, new THREE.Vector3(...VIEWS.iso));
@@ -391,7 +419,11 @@ renderer.setAnimationLoop(() => {
   }
   controls.update();
   placeTags();
-  renderer.render(scene, camera);
+  if (rig) {
+    const part = state.mode === "part";
+    rig.update(state.t, !part, visibleBounds.setFromObject(root).min.y);
+    rig.draw(camera, !(state.sel && state.ghost));
+  } else renderer.render(scene, camera);
 });
 const hash = new URLSearchParams(location.hash.slice(1));
 if (hash.get("part") && P[hash.get("part")]) select(hash.get("part"), true);

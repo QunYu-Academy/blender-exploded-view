@@ -1,6 +1,7 @@
 """把 build_model.py 的输出（model.glb + parts.json）和展示页模板拼成一个能直接打开的文件夹。
 
-用法：python3 build_page.py 模型输出目录 页面目录 [--offline]
+用法：python3 build_page.py 模型输出目录 页面目录 [--offline] [--basic]
+  --basic 使用轻量版中性环境，关闭实时棚拍灯组和多通道阴影。
   --offline：把 three.js 复制进页面（vendor/three），断网也能打开；不加就从 jsDelivr 读固定版本 three@0.170.0。
 打开方式：页面要从 http 服务读 glb，不能双击 file:// 打开：cd 页面目录 && python3 -m http.server 8000，再开 http://localhost:8000
 """
@@ -17,7 +18,7 @@ TPL = HERE.parent / "templates" / "viewer"
 THREE_VER = "0.170.0"
 CDN = f"https://cdn.jsdelivr.net/npm/three@{THREE_VER}"
 NEED = ["build", "examples/jsm/controls", "examples/jsm/loaders/GLTFLoader.js", "examples/jsm/loaders/DRACOLoader.js",
-        "examples/jsm/loaders/EXRLoader.js", "examples/jsm/libs/fflate.module.js", "examples/jsm/environments", "examples/jsm/utils", "examples/jsm/libs/draco"]
+        "examples/jsm/loaders/EXRLoader.js", "examples/jsm/libs/fflate.module.js", "examples/jsm/lights", "examples/jsm/environments", "examples/jsm/utils", "examples/jsm/libs/draco"]
 
 
 def vendor_three(dst):
@@ -51,14 +52,15 @@ def main():
     t = (t.replace("{{TITLE}}", html.escape(info.get("name") or info["id"])).replace("{{SUMMARY}}", html.escape(info.get("summary", "")))
           .replace("{{CREDIT}}", html.escape(info.get("credit", ""))).replace("{{THREE}}", three))
     (page / "index.html").write_text(t, encoding="utf-8")
-    for f in ("viewer.js", "studio.js", "style.css"):
+    for f in ("viewer.js", "studio.js", "rig.js", "style.css"):
         shutil.copy2(TPL / f, page / f)
-    for f in ("model.glb", "parts.json"):
-        shutil.copy2(model / f, page / f)
-    if (model / "studio-light.exr").is_file():
+    shutil.copy2(model / "model.glb", page / "model.glb")
+    if "--basic" not in sys.argv and (model / "studio-light.exr").is_file():
         shutil.copy2(model / "studio-light.exr", page / "studio-light.exr")
         info["studioLight"] = True
-        (page / "parts.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
+    else:
+        info.pop("studioLight", None)
+    (page / "parts.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
     for f in model.glob("*.png"):          # 渲染图（render_views.py）一起带上，可以当封面
         (page / "renders").mkdir(exist_ok=True)
         shutil.copy2(f, page / "renders" / f.name)

@@ -19,6 +19,20 @@ node "$S/scripts/shots.mjs" page shots
 - 自动尝试本机可用的 Cycles 设备。遇到显存或设备驱动问题用 --cpu。--save 输出 studio_iso.blend 和 studio_exploded.blend 等场景副本，原始 model.blend 保持不变。相机、灯光、细节节点只作用于棚拍场景。切换设备后先渲一帧，核实环境图可用。
 - 保留 render_views.py 供旧项目复现。三维网页用 Three.js 环境反射、阴影贴图与表面微纹理近似，不能把网页截图标成 Cycles 成片。
 
+## 网页实时光影
+
+先用默认环境输出一张棚拍图，再生成网页。检查页面目录中的 `parts.json` 有 `studioLight: true`，且 `studio-light.exr` 可加载。模板支持 WebGL 2，使用 `--offline` 时仍需通过本地 HTTP 服务打开。若使用轻量模式或缺少环境文件，页面保留中性环境和基础阴影。
+
+- `templates/viewer/rig.js` 按整机和爆炸状态的包围盒调整五盏矩形面光源。每盏灯从中心方向投影深度，在一张图集中缓存五路遮挡。零件变换或可见性变化时重画。相机移动时只需更新视角相关的遮蔽。
+- 近地投影估算接触阴影，屏幕空间深度补充接缝和内腔的明暗。透视查看单件时关闭额外的遮蔽，避免半透明外壳遮黑内件。触控设备默认减少采样。
+- 比对时从保存的 Blender 相机读取位置、方向和焦距。转换到 Three.js 时将坐标 `(x,y,z)` 映射为 `(x,z,-y)`。水平适配的相机使用垂直视场角 `2 * atan(sensor_width / (2 * lens * aspect))`。对齐画幅，暂时关闭自动取景、视口偏移和界面。网页与 Cycles 分别截图，观察反光条、内孔和底座。WebGL 的近似阴影和环境反射无法完整复现多次光线反弹。
+- 用滑块检查中间状态与复原，旋转观察内外壁是否穿光。检查浏览器控制台中的着色器错误。若设备性能受限，另建轻量版并重复检查。
+
+```bash
+python3 "$S/scripts/build_page.py" out page-basic --offline --basic
+node "$S/scripts/shots.mjs" page-basic shots-basic
+```
+
 ## 材质选择
 
 在 spec 的 materials 中明确写出 finish。它使用物体局部坐标和米制空间生成微表面与粗糙度变化。已连接凹凸或粗糙度贴图时保留原节点。数值仅供试灯，按参考实物修改。

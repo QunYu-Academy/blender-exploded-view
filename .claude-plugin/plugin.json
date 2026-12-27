@@ -1,7 +1,7 @@
 {
   "name": "blender-exploded-view",
   "description": "Build a precise, fully disassemblable 3D model in Blender from manuals, photos or CAD, and turn it into an interactive web page with assembled, exploded and single-part views.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": { "name": "QunYu Academy", "url": "https://github.com/QunYu-Academy" },
   "repository": "https://github.com/QunYu-Academy/blender-exploded-view",
   "license": "MIT",
