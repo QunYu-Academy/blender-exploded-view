@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{SUMMARY}}">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "{{THREE}}/build/three.module.js",
+  "three/addons/": "{{THREE}}/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+
+  <header class="top">
+    <div class="brand">
+      <h1 id="title">{{TITLE}}</h1>
+      <p id="meta"></p>
+    </div>
+    <div class="modes" role="tablist">
+      <button class="mode on" data-mode="assembled">装好</button>
+      <button class="mode" data-mode="exploded">爆炸</button>
+      <button class="mode" data-mode="part">零件</button>
+    </div>
+  </header>
+
+  <aside id="panel">
+    <div class="panel-head">
+      <span>零件 <b id="count"></b></span>
+      <button id="panelToggle" aria-label="收起">⌄</button>
+    </div>
+    <input id="search" type="search" placeholder="搜零件名称">
+    <ol id="list"></ol>
+  </aside>
+
+  <section id="card" hidden>
+    <div class="card-nav">
+      <button id="prev" aria-label="上一个">‹</button>
+      <span id="cardIndex"></span>
+      <button id="next" aria-label="下一个">›</button>
+      <button id="cardClose" aria-label="关闭">×</button>
+    </div>
+    <h2 id="cardName"></h2>
+    <p id="cardDesc"></p>
+    <dl id="cardSpecs"></dl>
+  </section>
+
+  <footer class="dock">
+    <label class="slider"><span>爆炸</span><input id="explode" type="range" min="0" max="1" step="0.001" value="0"></label>
+    <div class="tools">
+      <button id="numbers" class="tool" title="编号">编号</button>
+      <button id="ghost" class="tool" title="选中零件时，其他零件半透明显示">透视</button>
+      <button id="spin" class="tool" title="自动旋转">旋转</button>
+      <button class="tool view" data-view="front">正面</button>
+      <button class="tool view" data-view="side">侧面</button>
+      <button class="tool view" data-view="top">顶面</button>
+      <button class="tool view" data-view="iso">斜视</button>
+    </div>
+  </footer>
+  <div id="loading"><div class="bar"><i></i></div><span>加载模型…</span></div>
+  <p id="credit">{{CREDIT}}</p>
+</div>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

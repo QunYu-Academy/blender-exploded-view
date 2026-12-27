@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "blender-exploded-view",
+  "owner": { "name": "QunYu Academy", "url": "https://github.com/QunYu-Academy" },
+  "description": "Install Blender Exploded View as a Claude plugin.",
+  "plugins": [
+    {
+      "name": "blender-exploded-view",
+      "source": "./",
+      "description": "Build a precise, fully disassemblable 3D model in Blender from manuals, photos or CAD, and turn it into an interactive web page with assembled, exploded and single-part views.",
+      "license": "MIT",
+      "keywords": ["blender", "3d", "exploded-view", "product", "three.js", "glb"]
+    }
+  ]
+}
