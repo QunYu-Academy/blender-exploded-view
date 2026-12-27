@@ -72,6 +72,22 @@ addEventListener("resize", resize);
 const bar = $("#loading i");
 const info = await (await fetch("parts.json")).json();
 state.info = info;
+let finishStudio;
+if (info.studioLight) {
+  try {
+    const studio = await import("./studio.js");
+    const response = await fetch("./studio-light.exr");
+    if (!response.ok) throw Error(response.statusText);
+    studio.lightStudio(scene, pmrem, await response.arrayBuffer());
+    finishStudio = studio.finishStudio;
+    const rim = new THREE.DirectionalLight(0xcddfff, 1.65);
+    rim.position.set(-1, 1, -2);
+    scene.add(rim);
+  } catch (e) {
+    console.warn("Using neutral lighting", e);
+  }
+}
+pmrem.dispose();
 const loader = new GLTFLoader();
 const draco = new DRACOLoader();
 draco.setDecoderPath(new URL("libs/draco/", import.meta.resolve("three/addons/")).href);
@@ -84,6 +100,7 @@ root.traverse((o) => {
   if (o.isMesh) {
     o.castShadow = o.receiveShadow = true;
     o.material = o.material.clone();          // 每个零件自己一份材质，高亮、半透明互不影响
+    finishStudio?.(o.material, info.materials?.[o.material.name]?.finish);
     o.material.userData.base = { opacity: o.material.opacity, transparent: o.material.transparent, emissive: o.material.emissive?.clone() };
   }
 });
@@ -347,6 +364,7 @@ const fitShadow = () => {
   key.position.set(c.x + R * 1.2, c.y + R * 2.2, c.z + R * 1.6);
   key.target.position.copy(c);
   Object.assign(key.shadow.camera, { left: -R * 1.4, right: R * 1.4, top: R * 1.4, bottom: -R * 1.4, near: R * 0.1, far: R * 8 });
+  key.shadow.normalBias = R * .0012;
   key.shadow.camera.updateProjectionMatrix();
   camera.near = SIZE / 400;
   camera.far = SIZE * 60;

@@ -91,3 +91,7 @@
 ## 输出的 parts.json（网页读它）
 
 `build_model.py` 写出：每个零件的 `id`、`name`、`desc`、`group`、`qty`、`specs`、`material`、`center`（毫米）、`size`（外形，毫米）、`explode`、`order`、`tris`；顶层的 `name`、`summary`、`credit`、`groups`、`views`、`size_mm`、`materials`。网页不写死任何坐标，全部从 `model.glb` 和这个文件来。
+
+### 产品棚拍选项
+
+材料可添加 `"finish":"enamel"`、`"machined"`、`"cast"` 或 `"rubber"`。零件可添加 `"face_axis":"x"`（也支持 y、z，对应装配坐标），仅在该轴垂直于机加工端面时使用。脚本对平行于此轴的面法线取消平滑，避免布尔孔边缘拖影。选材示例和出图命令见 [studio.md](studio.md)。

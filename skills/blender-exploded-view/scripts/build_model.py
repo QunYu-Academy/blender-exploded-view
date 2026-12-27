@@ -573,6 +573,12 @@ for part in spec["parts"]:
         m = o.modifiers.new("wn", "WEIGHTED_NORMAL")
         m.keep_sharp = True
         apply_mod(o, m)
+    if part.get("face_axis"):
+        axis = {"x": 0, "y": 2, "z": 1}[part["face_axis"]]
+        for polygon in o.data.polygons:
+            if abs(polygon.normal[axis]) > .999999:
+                polygon.use_smooth = False
+        o.data.update()
     lo, hi = world_box(o)
     pv = place(part["pivot"]) @ Vector((0, 0, 0)) if part.get("pivot") else (lo + hi) / 2
     o.data.transform(Matrix.Translation(-pv))

@@ -13,6 +13,7 @@ description: 从说明书、产品照片或 CAD 文件，用 Blender 高精度�
 - `scripts/setup_env.sh`：检查并安装 Blender、Python 检查库、截图用的 Playwright
 - `scripts/build_model.py`：描述文件 spec.json → Blender 建模 → `model.glb`、`parts.json`、`model.blend`
 - `scripts/check_model.py`：尺寸、装好时的穿模、爆炸后零件是否还叠着
+- `scripts/render_studio.py`：默认写实产品棚拍，按 [studio.md](references/studio.md) 设置室内反射、微表面和灯光
 - `scripts/render_views.py`：Cycles 棚拍渲染（装好 / 爆炸 / 任意角度），用来和照片对比
 - `scripts/compare.py`：照片和渲染图并排 + 叠加对比
 - `scripts/step_to_mesh.py`：STEP 装配体拆成一个个零件网格（位置保持装好的样子）
@@ -90,13 +91,16 @@ python3 <skill>/scripts/check_model.py out spec.json
 
 有穿模先怀疑**自己加的细节**（螺丝杆比孔粗、线穿过了别的零件、薄片倒角），再怀疑位置。修法见 `references/precision.md` 的“穿模怎么修”。
 
-## 第 7 步：渲染，和照片同角度对比
+## 第 7 步：写实棚拍与实物比对
+
+默认使用 `render_studio.py`。建模前根据 [棚拍指南](references/studio.md) 给材质设置 finish，处理有孔平端面时按需指定 face_axis。先用 16 次采样小图检查布光和纹理，再出高清整机、爆炸图与参考角度。旧项目需要还原原先光照时可继续使用 render_views.py。
 
 ```bash
-$B -b out/model.blend -P <skill>/scripts/render_views.py -- out iso front side exploded
-$B -b out/model.blend -P <skill>/scripts/render_views.py -- out 35,20        # 照片的拍摄角度：方位角 35°、仰角 20°
-python3 <skill>/scripts/compare.py out/compare.jpg refs/photo_front.jpg out/render_front.png refs/photo_iso.jpg out/render_az35_el20.png
+"$B" -b out/model.blend --python-exit-code 1 -P <skill>/scripts/render_studio.py -- out iso exploded 35,20 --size 2400 --height 1600 --samples 128 --save
+python3 <skill>/scripts/compare.py out/compare.jpg refs/photo_iso.jpg out/studio_35_20.png
 ```
+
+交付带灯光的 studio_*.blend 副本和高清图，同时保留原始模型。网页由 WebGL 实时渲染，单独验收。
 
 **自己逐张看对比图**（Read 图片），一项项核对：外轮廓、长宽高比例、孔和按钮的位置、颜色深浅、文字和刻度的位置、圆角大小。看叠加图和差异图最快：轮廓对不上的地方会出现双边。对不上就回第 3 步改尺寸，不要凭感觉微调。
 

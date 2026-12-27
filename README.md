@@ -2,10 +2,11 @@
 
 # Blender 3D 爆炸图展示页
 
-群鱼学院 · `v1.0.0` · `$blender-exploded-view` · MIT
+群鱼学院 · `v1.1.0` · `$blender-exploded-view` · MIT
 
 把一件真实产品做成能转、能拆、能点开看每个零件的网页。给 Agent 说明书、产品照片或 CAD 文件，它用 Blender 按真实尺寸精细建模（圆角、挖孔、渐开线齿轮、螺丝刀槽、线缆都是真建出来的），查穿模、和照片同角度对比，最后生成一个可交互的展示页：
 
+- [**写实棚拍**](skills/blender-exploded-view/references/studio.md) 采用 Cycles、HDR 环境反射和面光源，可另存带灯光的 Blender 场景。
 - **装好视角**：随意旋转、缩放，正面 / 侧面 / 顶面 / 斜视一键切换
 - **爆炸视角**：滑块控制拆开多少，零件按拆卸顺序依次飞出，可以打开编号
 - **零件视角**：只看一个零件，规格卡片写着尺寸、材质、数量、说明；打开“透视”看它在整机里的位置
@@ -60,9 +61,9 @@ npx skills add QunYu-Academy/blender-exploded-view
 ```
 skills/blender-exploded-view/
   SKILL.md                 步骤和规矩
-  scripts/                 setup_env.sh · build_model.py · check_model.py · render_views.py · compare.py · step_to_mesh.py · build_page.py · shots.mjs
+  scripts/                 setup_env.sh · build_model.py · check_model.py · render_studio.py · render_views.py · compare.py · step_to_mesh.py · build_page.py · shots.mjs
   templates/viewer/        展示页模板（three.js 0.170）
-  references/              spec-format.md · precision.md · checklist.md
+  references/              spec-format.md · precision.md · studio.md · checklist.md
 examples/mg90s/            完整示例：make_spec.py → spec.json → 模型、渲染、展示页
 ```
 
